@@ -1,0 +1,36 @@
+# What the git core runs with (the composed build/git-core.wasm, built into the runtime as `git-core`). Fill in
+# {listen}: where it syncs with other git cores; and {keys}: the keys it may use: "ntwk-me", its node's own
+# ("ntwk-node-*"), and on the node that writes, "ntwk-git".
+name = "git-core"
+version = "0.1.0"
+package = "git-core"
+
+[[handler]]
+type = "self"
+
+# to call its node
+[[handler]]
+type = "rpc"
+
+# its connections: it listens here, and connects to peers
+[[handler]]
+type = "tcp"
+allowed_listen = ["{listen}"]
+
+# your key: it proves itself with it; its node's, which signs what it holds, and what the rules accept; and the one that
+# what's seen is written with
+[[handler]]
+type = "keys"
+keys = [{keys}]
+
+# nonces
+[[handler]]
+type = "random"
+
+# the time, which a push and a repo's start say they were at
+[[handler]]
+type = "timer"
+
+# its node's watch
+[[handler]]
+type = "message-server"

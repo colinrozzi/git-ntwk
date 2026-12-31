@@ -1,0 +1,9 @@
+[package]
+name = "git-facts"
+version = "0.1.0"
+edition = "2021"
+description = "What a git ntwk says: its events, what's so now by them, and what would be news. No I/O"
+
+[workspace]
+
+[dependencies]

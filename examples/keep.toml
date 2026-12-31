@@ -1,0 +1,67 @@
+# For a keeper's list: what `git-ntwk keep` does, in the same home, so only one of them runs at a time. This is the one
+# node that tells of repos; README.md, "Deploying it", says what else that takes. It needs a keeper that can grant
+# http-client (keeper#6). Its files are a release's, and need no Nix. Put them where `package` says, as the user the
+# keeper runs as (without sha256sum, `shasum -a 256`):
+#
+#   from=https://github.com/colinrozzi/git-ntwk/releases/download/v0.1.0
+#   files='{git-app.wasm,git-core.wasm,git-reconcile.wasm,git-webhooks.wasm,ntwk-node.wasm,ntwk-node.toml}'
+#   mkdir -p ~/.local/share/keeper/packages/git
+#   cd ~/.local/share/keeper/packages/git
+#   curl -fL --fail-early --remote-name-all "$from/$files" "$from/$files.sha256" && sha256sum -c ./*.sha256
+#
+# or build them, in a clone of the repo: nix build .#app -o ~/.local/share/keeper/packages/git
+# (a link, to remove before putting a release's there)
+#
+# On any other machine a node only follows. There, the last five of `args` are "", and what's marked (tells) goes.
+
+[app.git]
+# always the same, for another machine to reach through a tunnel
+sync = "127.0.0.1:7806"
+package = "~/.local/share/keeper/packages/git/git-app.wasm"
+spawns = ["ntwk-node", "git-core", "git-reconcile", "git-webhooks"]
+home = "~/.local/share/git-ntwk"
+[app.git.setup]
+call = "ntwk:git/app.setup"
+# where its node keeps its events; where it syncs; what its node runs with; and the id of a git ntwk to follow, if someone
+# else's: it has your other nodes' without (""). Then, to tell of repos:
+# - the repos, with spaces between
+# - where GitHub's webhooks come, which something with HTTPS passes on ("": none do, and it only asks)
+# - the folder with reconcile/token and webhooks/secret in it
+# - how long from one time it asks GitHub to the next, in s, m or h
+# - where GitHub's API is ("": https://api.github.com)
+args = ["{home}/node", "{sync}", { file = "ntwk-node.toml" }, "", "colinrozzi/ntwk colinrozzi/git-ntwk", "127.0.0.1:7807", "{home}", "5m", ""]
+[app.git.peers]
+interface = "ntwk:git/peers"
+folder = "git"
+[app.git.permission_policy.runtime]
+type = "restrict"
+config = { children = true, built_in_only = true }
+[[app.git.handler]]
+type = "self"
+[[app.git.handler]]
+type = "rpc"
+[[app.git.handler]]
+type = "message-server"
+[[app.git.handler]]
+type = "random"
+[[app.git.handler]]
+type = "timer"
+[[app.git.handler]]
+type = "lifecycle"
+[[app.git.handler]]
+type = "runtime"
+[[app.git.handler]]
+type = "filesystem"
+path = "{home}"
+[[app.git.handler]]
+type = "keys"
+# yours; its node's own, which the node makes on its first start; and the one that what it tells is signed with (tells)
+keys = ["ntwk-me", "ntwk-node-*", "ntwk-git"]
+[[app.git.handler]]
+type = "tcp"
+# where it syncs, and where webhooks come (tells)
+allowed_listen = ["{sync}", "127.0.0.1:7807"]
+# (tells)
+[[app.git.handler]]
+type = "http-client"
+allowed_hosts = ["api.github.com"]

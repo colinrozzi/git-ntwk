@@ -1,6 +1,7 @@
 # git-ntwk
 
-A design, not built yet.
+The reading half is built, the first slice below: [README.md](../README.md) says how to use and deploy it, and
+[PRINCIPLES.md](../PRINCIPLES.md) what was decided in building it. Writes, and what's under "Later", are design only.
 
 ## What it's for
 
@@ -32,7 +33,7 @@ Each repo is named the same way everywhere (colinrozzi/ntwk, say), and each chan
 
 ## The GitHub adapter
 
-One actor, on one machine, writes the ntwk from what GitHub says. Nothing else talks to GitHub to learn what
+One node, on one machine, writes the ntwk from what GitHub says. Nothing else talks to GitHub to learn what
 happened, so there's one client and one rate limit.
 
 - **Webhooks**, for news within seconds: GitHub sends each one, signed with a secret, to an address that's always
@@ -57,8 +58,9 @@ and writes what came of it. So nothing but the adapter talks to GitHub, either w
 
 ## Not decided
 
-- Which repos it follows: all of colinrozzi's, or the ones a list names.
-- Where the adapter runs: server3, beside Caddy, or under keeper on any machine with the webhook proxied to it.
+- Which repos it follows. As built: the ones a list names, in its settings.
+- Where the adapter runs: server3, beside Caddy, or under keeper on any machine with the webhook proxied to it. As built,
+  either does.
 
 ## Later: git itself in ntwks
 
@@ -89,6 +91,8 @@ first.
 
 ## First slice
 
-1. The adapter, reading first: changes, checks and branch moves for a few repos, from webhooks and the reconcile.
-2. Its ntwk followed by the coordinator and by agents waiting on their checks, instead of polling GitHub.
+1. The adapter, reading first: changes, checks, reviews and branch moves for a few repos, from webhooks and the
+   reconcile. *Built, not deployed.*
+2. Its ntwk followed by the coordinator and by agents waiting on their checks, instead of polling GitHub. *The commands
+   are built; nothing uses them yet.*
 3. Writes: comments and reviews, then opening changes, then merges (by whoever the rules let).

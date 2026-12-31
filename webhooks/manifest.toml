@@ -1,0 +1,30 @@
+# What git-webhooks runs with. Fill in {listen}: the address webhooks come to; and {files}: an absolute path, the folder
+# with its `secret` in it. It answers the internet: it has no keys, nowhere to connect to, and not the token.
+name = "git-webhooks"
+version = "0.1.0"
+package = "git-webhooks"
+
+[[handler]]
+type = "self"
+
+# to tell the core. Only the app calls it
+[[handler]]
+type = "rpc"
+callers = ["spawner"]
+
+[[handler]]
+type = "tcp"
+allowed_listen = ["{listen}"]
+allowed_connect = []
+
+[[handler]]
+type = "filesystem"
+path = "{files}"
+
+# to have git-reconcile look, without waiting for it
+[[handler]]
+type = "message-server"
+
+# the time, which a push came at
+[[handler]]
+type = "timer"
