@@ -42,10 +42,21 @@ happened, so there's one client and one rate limit.
   the rate limit.
 - GitHub is right about GitHub: when the two disagree, the ntwk is what's corrected, by a new event.
 
+## Writes go through it too
+
+Colin, 2026-12-31: "I would love if reads and writes could both go through it". Opening a change, pushing to
+it, commenting, reviewing, merging: whoever wants one writes an event that asks for it, and the adapter does it
+and writes what came of it. So nothing but the adapter talks to GitHub, either way.
+
+- **One identity, one record.** GitHub sees one actor. The ntwk has who asked for what, and what happened.
+- **Rules are kept in one place.** Who may ask for what (an agent may push to its own change and comment, but not
+  merge) is checked where the asks are read, as an ntwk's rules check any event.
+- **Pushing is git's, not the API's.** Commits still have to get to GitHub: either the adapter pushes branches it's
+  asked to, from where the commits are, or agents keep pushing with git and only the API goes through here. To
+  decide.
+
 ## Not decided
 
-- Writing to GitHub (push, open a change, comment, merge): whether that goes through this actor too, from events
-  that ask for it, so there is one identity and one record of every action. Reading first.
 - Which repos it follows: all of colinrozzi's, or the ones a list names.
 - Where the adapter runs: server3, beside Caddy, or under keeper on any machine with the webhook proxied to it.
 - Git's own objects and refs in an ntwk (with the storage ntwk, t-6fb7ea), so GitHub is a mirror we can drop.
@@ -53,5 +64,6 @@ happened, so there's one client and one rate limit.
 
 ## First slice
 
-1. The adapter, read-only: changes, checks and branch moves for a few repos, from webhooks and the reconcile.
+1. The adapter, reading first: changes, checks and branch moves for a few repos, from webhooks and the reconcile.
 2. Its ntwk followed by the coordinator and by agents waiting on their checks, instead of polling GitHub.
+3. Writes: comments and reviews, then opening changes, then merges (by whoever the rules let).
