@@ -1,0 +1,29 @@
+# What git-reconcile runs with. Fill in {host}: the host of GitHub's API; and {files}: an absolute path, the folder with
+# its `token` in it. It has no keys, and listens nowhere.
+name = "git-reconcile"
+version = "0.1.0"
+package = "git-reconcile"
+
+[[handler]]
+type = "self"
+
+# to ask and tell the core. Only the app calls it
+[[handler]]
+type = "rpc"
+callers = ["spawner"]
+
+[[handler]]
+type = "http-client"
+allowed_hosts = ["{host}"]
+
+[[handler]]
+type = "filesystem"
+path = "{files}"
+
+# git-webhooks tells it when to look at a repo
+[[handler]]
+type = "message-server"
+
+# when to look, and the time
+[[handler]]
+type = "timer"

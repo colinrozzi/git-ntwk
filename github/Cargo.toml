@@ -1,0 +1,14 @@
+[package]
+name = "git-github"
+version = "0.1.0"
+edition = "2021"
+description = "What GitHub says, as a git ntwk's facts: its webhooks, signed, and its API's answers. No I/O"
+
+[workspace]
+
+[dependencies]
+git-facts = { path = "../facts" }
+hmac = { version = "0.12", default-features = false }
+sha2 = { version = "0.10", default-features = false }
+serde = { version = "1", default-features = false, features = ["alloc", "derive"] }
+serde_json = { version = "1", default-features = false, features = ["alloc"] }

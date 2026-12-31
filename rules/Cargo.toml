@@ -1,0 +1,19 @@
+[package]
+name = "git-rules"
+version = "0.1.0"
+edition = "2021"
+description = "A git ntwk's rules, as a packr package: which of its events count, what's so by them, and what's news"
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+git-facts = { path = "../facts" }
+packr-guest = "0.26"
+theater-guest = { git = "https://github.com/colinrozzi/theater", branch = "main" }
+
+[profile.release]
+opt-level = "s"
+lto = true
