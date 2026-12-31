@@ -59,8 +59,33 @@ and writes what came of it. So nothing but the adapter talks to GitHub, either w
 
 - Which repos it follows: all of colinrozzi's, or the ones a list names.
 - Where the adapter runs: server3, beside Caddy, or under keeper on any machine with the webhook proxied to it.
-- Git's own objects and refs in an ntwk (with the storage ntwk, t-6fb7ea), so GitHub is a mirror we can drop.
-  Later.
+
+## Later: git itself in ntwks
+
+Where this goes, once the storage ntwk (t-6fb7ea) is there. Git is two things:
+
+- **Objects** (blobs, trees, commits) never change and are named by their hash, so they check themselves. They go
+  in the storage ntwk as they are: bytes by hash, at least n copies, from whoever has them.
+- **Refs** are the only thing that changes: a branch is a name for a commit. "main moved from A to B" is an event
+  here, signed by whoever moved it, naming the commit it replaces.
+
+So a push is: the objects the storage ntwk hasn't got, into it, then a ref event. A fetch is the ref events, then
+the objects by hash. `git-remote-ntwk`, a git remote helper, does both, so `git push ntwk://colinrozzi/wisp` is
+plain git.
+
+Then:
+
+- **Who may move a ref is a rule**, as anything in an ntwk. main moves only with an accepted change whose checks
+  passed; Theater's main only with Colin's signed accept; an agent moves only its own branches. A review is a
+  signed event, not a button.
+- **Nothing is rewritten unseen.** Each ref event names the commit it replaces, so a force push is in the record.
+  Two pushes from the same commit conflict where anyone can see them, and the rules take one.
+- **GitHub is a mirror.** The adapter pushes there what moved here, and brings here what was pushed there, until we
+  stop.
+
+To work out then: packs and deltas (one object at a time is simple, and slow for a big repo), dropping objects
+nothing reaches, and SHA-1 or SHA-256. Radicle (git with signed refs, peer to peer) is the nearest thing to read
+first.
 
 ## First slice
 
