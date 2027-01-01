@@ -1,6 +1,6 @@
 [package]
 name = "git-ntwk"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "What happens to git repos on GitHub, as a ntwk: followed, not polled"
 
