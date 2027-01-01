@@ -7,7 +7,7 @@
 //   its default branch, its open pull requests, its branches
 //   those that ended lately, and each one that was open here and no longer is there
 //   the checks of each commit an open one is at, or the branch it goes into, or the default branch; and of each commit with
-//     one that hasn't ended
+//     one that hasn't ended; and of the merge commit of each one that was merged in the last hour
 //   the reviews of each open one
 //
 // Each answer is kept with its ETag, and asked for by it the next time: GitHub answers 304 if nothing has changed, and

@@ -27,8 +27,16 @@ git-ntwk events --follow                    # what happens, as it does
 
 None of them makes a request to GitHub, however many wait. What a job printed is still GitHub's: a check has the link.
 
-**Say `--commit` just after a push.** Without it, `wait` is about the commit the ntwk has the change at, which for a few
-seconds is the one before.
+**Say `--commit` just after a push, or a merge.** Without it, `wait` is about the commit the ntwk has the change or the branch
+at, which for a while is the one before: seconds, or with no webhooks until the next look. After a merge, for main's checks:
+
+```sh
+c=$(git-ntwk wait ntwk#12 merged --json | jq -r '.[0].merged')
+git-ntwk wait ntwk@main --commit "$c"
+```
+
+`wait` is for every check of the commit, a release's included: if one starts once CI has passed, `wait` may end only after it,
+and with 4 if it fails.
 
 ## Commands
 
@@ -38,6 +46,8 @@ seconds is the one before.
 | `ls [<repo>]` | the ntwk, its id first, and the open changes, with their checks and reviews |
 | `show <repo>#<n>` | a change; or `<repo>@<branch or commit>` |
 | `wait <repo>#<n> [checks]` | until its commit's checks have all passed, or one has failed |
+| `wait <repo>@<branch or commit> [checks]` | the same, for a branch's head as the ntwk has it, or a commit: main's checks after a merge |
+| `wait ... --commit <id>` | this commit's checks, wherever the change or the branch is at |
 | `wait <repo>#<n> merged` | until it's merged, or closed |
 | `wait <repo>#<n> review` | until someone has reviewed its commit |
 | `events [--repo <repo>] [--after <event>] [--follow]` | what happened, one a line; `--follow`: and what happens from now on |

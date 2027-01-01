@@ -159,6 +159,7 @@ async fn what_no_webhook_told_is_found_by_asking_and_costs_little_while_nothing_
     let (g, h) = (Github::start().await, Home::new());
     let mut old = pull(1, 1);
     (old["state"], old["merged_at"], old["updated_at"]) = (json!("closed"), json!("2020-01-01T00:00:00Z"), json!("2020-01-01T00:00:00Z"));
+    old["merge_commit_sha"] = json!(sha(8));
     g.it(|r| r.pulls.insert(1, old));
     g.set(&pull(2, 2));
     g.it(|r| {
@@ -174,7 +175,8 @@ async fn what_no_webhook_told_is_found_by_asking_and_costs_little_while_nothing_
     // nothing changes: every answer is a 304, which doesn't count towards the limit
     quiet_rounds(&g, 2).await;
     let n = events(&app).await.len();
-    g.take_asked();
+    let asked = g.take_asked();
+    assert!(!asked.iter().any(|(p, _)| p.contains(&sha(8))), "what was merged long ago isn't asked about: {asked:?}");
     quiet_rounds(&g, 2).await;
     let asked = g.take_asked();
     assert!(asked.len() > 8 && asked.iter().all(|(_, status)| *status == 304), "{asked:?}");
@@ -194,6 +196,26 @@ async fn what_no_webhook_told_is_found_by_asking_and_costs_little_while_nothing_
     until_change(&app, 3, |c| c.did == Did::Proposed).await;
     until("a check of a commit nothing is at now", async || about(&app, &sha(2)).await.iter().any(|f| matches!(f, Fact::Check(c) if c.outcome == Outcome::Failed && c.detail == "cancelled")).then_some(())).await;
     until("branches", async || (head(&app, "main").await == Some(sha(5)) && head(&app, "other").await == Some(sha(6)) && head(&app, "work-2").await.is_none()).then_some(())).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_merge_commits_checks_are_found_when_main_has_moved_on_before_the_next_look() {
+    let (g, h) = (Github::start().await, Home::new());
+    g.set(&pull(1, 1));
+    let (app, _) = h.tells(&g, "2s").await;
+    until_change(&app, 1, |_| true).await;
+    until("main", async || head(&app, "main").await).await;
+    // all at once: no look sees main at 5, or its check running
+    let mut merged = pull(1, 1);
+    (merged["state"], merged["merged_at"], merged["merge_commit_sha"]) = (json!("closed"), merged["updated_at"].clone(), json!(sha(5)));
+    g.it(|r| {
+        r.pulls.insert(1, merged);
+        r.branches = [("main".to_string(), sha(6))].into();
+        r.runs = vec![run(9, "test", 5, "success")];
+    });
+    until("the merge commit's check", async || about(&app, &sha(5)).await.iter().any(|f| matches!(f, Fact::Check(c) if c.outcome == Outcome::Passed)).then_some(())).await;
+    let moves: Vec<_> = events(&app).await.into_iter().filter_map(|e| if let Some(Fact::Branch(b)) = e.fact { Some(b.to) } else { None }).collect();
+    assert!(!moves.contains(&sha(5)), "main was never seen there: {moves:?}");
 }
 
 /// Wait for this many whole looks at the repo

@@ -157,6 +157,34 @@ async fn an_agent_waits_without_asking_github() {
     an_agents_day(&w, &g, &to).await;
 }
 
+/// With no webhooks, and main somewhere else by the next look
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_agent_waits_for_mains_checks_after_a_merge() {
+    let (w, g) = (World::new(), Github::start().await);
+    (1..=2).for_each(|n| g.set(&pull(n, n as u8)));
+    let _k = w.up(w.command(&["keep", "--repos", "Me/It", "--every", "2s", "--api", &g.api])).await;
+    while !out(&w.start(&["ls"]).await).contains("#2") {
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    let wait = |commit: u8| tokio::spawn(w.start(&["wait", "it@main", "--commit", &sha(commit), "--timeout", "30"]));
+    let (passes, fails) = (wait(5), wait(6));
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    assert!(!passes.is_finished() && !fails.is_finished(), "nothing is known of either yet");
+    g.it(|r| {
+        for (n, commit) in [(1, 5), (2, 6)] {
+            let mut p = pull(n, n as u8);
+            (p["state"], p["merged_at"], p["merge_commit_sha"]) = (json!("closed"), p["updated_at"].clone(), json!(sha(commit)));
+            r.pulls.insert(n, p);
+        }
+        r.branches = [("main".to_string(), sha(7))].into();
+        r.runs = vec![long_ago(run(8, "test", 5, "success")), long_ago(run(9, "test", 6, "failure"))];
+    });
+    let (passes, fails) = (passes.await.unwrap(), fails.await.unwrap());
+    assert!(passes.status.success() && out(&passes).contains("test passed"), "{passes:?}");
+    assert_eq!(fails.status.code(), Some(4), "{fails:?}");
+    assert!(err(&fails).contains("test failed: https://"), "{fails:?}");
+}
+
 /// examples/keep.toml, but for where things are: what deploying it is, but for GitHub
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_same_under_a_keeper() {

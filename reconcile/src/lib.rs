@@ -48,6 +48,9 @@ const WAITING_MS: u64 = 1_000;
 const ENDED: usize = 30;
 /// A check that hasn't ended this long after it started is asked about no more, in ms
 const DAY: u64 = 24 * 3_600_000;
+/// A change updated this lately, in ms, has the checks of its merge commit asked for, wherever the branch is by then. Any
+/// found running is asked about until it ends, as others are
+const HOUR: u64 = 3_600_000;
 /// How long to wait when GitHub says to and not how long, in ms
 const WAIT: u64 = 60_000;
 /// And the least, when it says until when: its clock may be behind this one, and that time past
@@ -80,6 +83,8 @@ struct Look {
     /// the changes that are open there, and whether that's all of them
     open: BTreeSet<u64>,
     all_open: bool,
+    /// the merge commits of the changes that were merged lately
+    merged: Vec<String>,
     /// its branches so far, and when the first page was asked for
     branches: Vec<String>,
     asked: u64,
@@ -299,6 +304,9 @@ fn answered(a: &Ask, body: &[u8], asked: u64) -> Result<(), String> {
         What::Ended(page) => {
             let all = git_github::pulls(repo, body)?;
             let n = all.len();
+            let lately = all.iter().filter(|c| !c.merged.is_empty() && asked.saturating_sub(c.time) < HOUR);
+            let merged: Vec<String> = lately.map(|c| c.merged.clone()).collect();
+            look(&mut |l| l.merged.extend(merged.iter().cloned()));
             // all of them news: there may be more
             if tell(all.into_iter().map(Fact::Change), asked)? as usize >= n && n >= ENDED {
                 next(What::Ended(page + 1));
@@ -380,6 +388,7 @@ fn rest(repo: &str) -> Result<(), String> {
         Fact::Branch(b) if into.contains(b.branch.as_str()) => Some(b.to.as_str()),
         _ => None,
     }));
+    commits.extend(look.merged.iter().map(String::as_str));
     asks.extend(commits.into_iter().map(|c| What::Checks(c.to_string(), 1)));
     STATE.with_mut(|st| {
         let asks: BTreeSet<Ask> = asks.into_iter().map(|what| Ask { repo: repo.to_string(), what }).collect();
