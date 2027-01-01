@@ -10,7 +10,7 @@ use std::process::ExitCode;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use git_facts::{checks, is_commit, Change, Check, Checks, Fact, Review};
-use git_ntwk::names::{find_ntwk, find_repo, split};
+use git_ntwk::names::{find_ntwk, find_repo, split, whose_key};
 use git_ntwk::{when, App, Git, Options, UNLISTED};
 use serde_json::{json, Value};
 use tokio::time::sleep;
@@ -187,19 +187,31 @@ async fn run(command: &str, args: &Args, waiting: &RefCell<String>) -> Result<()
     }
 }
 
+/// An error if this is a key that's known here: it would be waited for in vain
+async fn not_a_key(app: &App, id: &str) -> Result<(), String> {
+    match whose_key(id, app.key(), &app.connected().await?, &app.ntwks().await?) {
+        Some(whose) => Err(format!("{id} is a key ({whose}), not a git ntwk's id: `git-ntwk ls` says that, where there is one")),
+        None => Ok(()),
+    }
+}
+
 /// Have someone else's git ntwk: done once a node of mine that stays up has it
 async fn follow(app: &App, id: &str, as_json: bool, now: impl Fn(String)) -> Result<(), Failed> {
     let (id, me) = (id.to_ascii_lowercase(), app.key().to_string());
+    // before any node is told to want it
+    not_a_key(app, &id).await?;
     // one that's new here is taken up only by nodes of mine
     if !app.connected().await?.iter().any(|p| p.key == me) {
         return Err(Failed::Alone("no other node of yours is up here to have it".to_string()));
     }
     app.follow(&id).await?;
-    now(format!("no node that's up has {id}"));
+    now(format!("no node that's up has {id}, if it's a git ntwk's id: `git-ntwk ls` says that, where there is one"));
     let git = loop {
         if let Some(g) = app.ntwks().await?.into_iter().find(|g| g.id == id && g.here) {
             break g;
         }
+        // a node met since may have shown it's its key
+        not_a_key(app, &id).await?;
         sleep(POLL).await;
     };
     now("no other node of yours has said it has it".to_string());

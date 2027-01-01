@@ -103,7 +103,7 @@ async fn keep(mut opts: Options) -> Result<(), String> {
     let mut term = signal(SignalKind::terminate()).map_err(|e| e.to_string())?;
     opts.sync = ntwk_syncer::free_address()?;
     let app = App::run(opts).await?;
-    println!("git-ntwk keep: syncing on {} (you are {}; data in {})", app.listen(), &app.key()[..16], home().display());
+    println!("git-ntwk keep: syncing on {} (with the key {}; data in {})", app.listen(), &app.key()[..16], home().display());
     let gone = async {
         // the root starts its core again if that ends: it's over only if it can't
         let mut misses = 0;

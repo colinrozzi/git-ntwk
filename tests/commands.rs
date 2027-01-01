@@ -203,9 +203,20 @@ async fn someone_else_follows_it_by_its_id() {
         }
         tokio::time::sleep(Duration::from_millis(200)).await;
     };
+    // the log says which is the key and which is the ntwk
+    let log = std::fs::read_to_string(mine.at("log")).unwrap();
+    assert!(log.contains(&format!("git-core: writing the git ntwk {ntwk} of ")), "{log}");
+    let key = log.lines().filter(|l| l.contains("git-core: syncing on ")).find_map(|l| l.split(" with the key ").nth(1)).unwrap_or_else(|| panic!("{log}"));
+    let key = key.split_whitespace().next().unwrap();
     let _theirs = theirs.up(theirs.command(&["keep"])).await;
     // as through a tunnel
     std::fs::copy(address.path(), theirs.at("peers/git/mine")).unwrap();
+    let ls: Value = serde_json::from_str(&mine.ok(&["ls", "--json"]).await).unwrap();
+    let writer = ls["author"].as_str().unwrap();
+    for (w, key, whose) in [(&mine, key, "your nodes'"), (&theirs, key, "another node's"), (&mine, writer, ntwk.as_str())] {
+        let o = w.start(&["follow", key]).await;
+        assert!(o.status.code() == Some(1) && err(&o).contains("is a key") && err(&o).contains(whose), "{o:?}");
+    }
     theirs.ok(&["follow", &ntwk]).await;
     assert!(theirs.ok(&["ls"]).await.contains("Change 1"));
 }
