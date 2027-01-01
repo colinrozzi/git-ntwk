@@ -3,7 +3,7 @@
 # http-client (keeper#6). Its files are a release's, and need no Nix. Put them where `package` says, as the user the
 # keeper runs as (without sha256sum, `shasum -a 256`):
 #
-#   from=https://github.com/colinrozzi/git-ntwk/releases/download/v0.1.0
+#   from=https://github.com/colinrozzi/git-ntwk/releases/download/v0.1.1
 #   files='{git-app.wasm,git-core.wasm,git-reconcile.wasm,git-webhooks.wasm,ntwk-node.wasm,ntwk-node.toml}'
 #   mkdir -p ~/.local/share/keeper/packages/git
 #   cd ~/.local/share/keeper/packages/git
