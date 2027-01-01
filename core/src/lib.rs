@@ -215,7 +215,12 @@ fn reached(ntwk: String, id: String, key: String) -> Value {
 
 #[export(name = "ntwk:git/core.keep")]
 fn keep(host: String, repos: Value) -> Value {
-    rules_keep(host, repos)
+    let kept = rules_keep(host.clone(), repos);
+    if let Value::Result { value: Ok(ntwk), .. } = &kept {
+        // whole, as `follow` takes it
+        log(format!("git-core: writing the git ntwk {} of {}", text(Some(ntwk)), host));
+    }
+    kept
 }
 
 #[export(name = "ntwk:git/core.seen")]
@@ -237,7 +242,7 @@ fn setup(node: String, listen: String) -> Value {
         let me = rules_setup(node, self_id())?;
         peers_setup(listen.clone())?;
         READY.set(());
-        log(format!("git-core: {} syncing on {}", short(&me), listen));
+        log(format!("git-core: syncing on {} with the key {}", listen, short(&me)));
         Ok(me)
     })())
 }

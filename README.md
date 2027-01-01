@@ -34,7 +34,7 @@ seconds is the one before.
 
 | command | |
 |---|---|
-| `follow <id>` | have someone else's git ntwk, by its id |
+| `follow <id>` | have someone else's git ntwk, by its id, which `ls` says there, and the log of the node that writes it. A node's key isn't one |
 | `ls [<repo>]` | the ntwk, its id first, and the open changes, with their checks and reviews |
 | `show <repo>#<n>` | a change; or `<repo>@<branch or commit>` |
 | `wait <repo>#<n> [checks]` | until its commit's checks have all passed, or one has failed |

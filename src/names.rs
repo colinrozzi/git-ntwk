@@ -3,7 +3,7 @@
 
 use git_facts::is_repo;
 
-use crate::Git;
+use crate::{Git, Peer};
 
 /// The least of an id that names something, in hex characters
 pub const SHORTEST: usize = 6;
@@ -22,6 +22,18 @@ pub fn find_ntwk<'a>(ntwks: &'a [Git], name: Option<&str>) -> Result<&'a Git, St
             found.iter().map(|g| format!("{} ({}, by {})", g.id, g.host, &g.author[..8])).collect::<Vec<_>>().join(", ")
         )),
     }
+}
+
+/// Whose key this is, or the start of, if it's one that's known here. A key looks just as an id does
+pub fn whose_key(x: &str, me: &str, peers: &[Peer], ntwks: &[Git]) -> Option<String> {
+    let is = |key: &str| x.len() >= SHORTEST && key.starts_with(x);
+    if is(me) {
+        return Some("your nodes'".to_string());
+    }
+    if let Some(g) = ntwks.iter().find(|g| is(&g.author)) {
+        return Some(format!("what the git ntwk {} is written with", g.id));
+    }
+    peers.iter().any(|p| is(&p.key)).then(|| "another node's".to_string())
 }
 
 /// The repo this names, of those that are followed: `owner/name`, or the name alone if only one has it
@@ -70,6 +82,20 @@ mod tests {
         assert!(find_ntwk(&two, None).unwrap_err().contains("--in"));
         assert_eq!(find_ntwk(&two, Some("012301")).unwrap().id, "0123".repeat(16));
         assert!(find_ntwk(&two, Some("0123")).is_err() && find_ntwk(&[], None).is_err());
+    }
+
+    #[test]
+    fn a_key_is_told_from_an_id() {
+        let me = "1".repeat(64);
+        let peers = ["2".repeat(64), String::new()].map(|key| Peer { key, ntwks: vec![] });
+        let ntwks = [git("abcd", &[], true), Git { author: String::new(), ..git("ffff", &[], false) }];
+        let whose = |x: &str| whose_key(x, &me, &peers, &ntwks);
+        assert_eq!(whose(&me).unwrap(), "your nodes'");
+        assert_eq!(whose("22222222").unwrap(), "another node's", "as the log has it");
+        assert!(whose(&"a".repeat(64)).unwrap().contains(&ntwks[0].id));
+        for not in [ntwks[0].id.as_str(), &"3".repeat(64), "1", ""] {
+            assert_eq!(whose(not), None, "{not}");
+        }
     }
 
     #[test]
