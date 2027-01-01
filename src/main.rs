@@ -30,7 +30,7 @@ const USAGE: &str = "usage: git-ntwk keep [--follow <id>]        a node that sta
          show <repo>#<n>                    a change; or <repo>@<branch or commit>
          wait <repo>#<n> [checks]           until its commit's checks have all passed, or one has failed;
                                             or <repo>@<branch or commit>. --commit <id>: this one's checks, for
-                                            just after a push
+                                            just after a push or a merge
          wait <repo>#<n> merged             until it's merged, or closed
          wait <repo>#<n> review             until someone has reviewed its commit
          events [--repo <repo>] [--after <event>] [--follow]
